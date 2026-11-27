@@ -28,6 +28,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -35,6 +36,16 @@ from pipeline.feature_extraction.landmark_extractor import (
     load_landmark_sequence,
     save_landmark_sequence,
 )
+
+# Caracteres inválidos em nome de arquivo no Windows, mais limite de
+# comprimento (260 chars de MAX_PATH) — alguns rótulos vêm de legendas de
+# PDF e podem ter "?", ":" etc., ou (se a extração de legenda vazar
+# parágrafo de texto) ficar bem longos.
+_INVALID_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*]')
+
+
+def safe_filename_stem(text: str, max_len: int = 150) -> str:
+    return _INVALID_FILENAME_CHARS.sub("_", text)[:max_len]
 
 
 def pick_canonical_sample(paths: list[Path]) -> Path:
@@ -69,7 +80,7 @@ def build_lexicon(features_dir: str | Path, output_dir: str | Path) -> dict[str,
         # "lexicon" e video_id guarda de qual amostra original veio
         # (rastreabilidade: qual vídeo originou o clipe canônico).
         out_path = save_landmark_sequence(
-            video_id=f"lexicon-{class_label}",
+            video_id=f"lexicon-{safe_filename_stem(class_label)}",
             class_label=class_label,
             signer_id=f"lexicon(origem={signer_id}:{video_id})",
             sequence=sequence,

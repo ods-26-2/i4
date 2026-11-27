@@ -28,9 +28,19 @@ class SignPredictor:
         meta = load_checkpoint_meta(model_path, map_location=device)
         self.frame_stride = max(1, int(meta.get("frame_stride", 1)))
 
-    def predict(self, sequence: np.ndarray) -> tuple[str, float]:
+    # Abaixo disso, a predição é tratada como "incerta demais" por quem
+    # chama predict() com min_confidence — evita forçar uma classe em
+    # trechos ambíguos (transição mal cortada, sinal não visto, ruído).
+    UNKNOWN_LABEL = "DESCONHECIDO"
+
+    def predict(self, sequence: np.ndarray, min_confidence: float = 0.0) -> tuple[str, float]:
         """Recebe uma sequência (T, F) e devolve (rótulo previsto, confiança em [0, 1]).
-        A subamostragem de frames do treino (frame_stride) é aplicada aqui."""
+        A subamostragem de frames do treino (frame_stride) é aplicada aqui.
+
+        `min_confidence` (0 = desligado, comportamento antigo): se a maior
+        probabilidade ficar abaixo disso, devolve UNKNOWN_LABEL em vez de
+        forçar a classe mais provável — o modelo erra "chutando" sinais
+        parecidos principalmente nessa faixa de baixa confiança."""
         if self.frame_stride > 1:
             sequence = sequence[:: self.frame_stride]
         tensor = torch.from_numpy(sequence.astype(np.float32)).unsqueeze(0).to(self.device)
@@ -39,4 +49,7 @@ class SignPredictor:
             logits = self.model(tensor, lengths)
             probs = F.softmax(logits, dim=-1).squeeze(0)
             confidence, idx = torch.max(probs, dim=-1)
-        return self.label_classes[idx.item()], float(confidence.item())
+        conf = float(confidence.item())
+        if conf < min_confidence:
+            return self.UNKNOWN_LABEL, conf
+        return self.label_classes[idx.item()], conf

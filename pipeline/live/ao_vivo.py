@@ -75,6 +75,8 @@ def main():
     ap.add_argument("--expr-rules", default=None, help="expressões por regras: 'padrao' ou caminho do json de limiares")
     ap.add_argument("--publish", action="store_true", help="publica no barramento (sem isso, só imprime)")
     ap.add_argument("--device", default="cpu")
+    ap.add_argument("--min-confidence", type=float, default=0.5,
+                    help="abaixo disso, reporta DESCONHECIDO em vez de chutar a classe mais provável (0 = desliga)")
     args = ap.parse_args()
 
     predictor = SignPredictor(args.model, device=args.device)
@@ -170,7 +172,7 @@ def main():
         seq = append_hand_velocity(np.stack([rows[i] for i in idx]), cfg)
         ts_list = np.linspace(tss[0], tss[-1], len(seq)).astype(int).tolist()
 
-        label, conf = predictor.predict(seq)
+        label, conf = predictor.predict(seq, min_confidence=args.min_confidence)
         print(f">> Pronto em {time.time() - t0:.2f} s", flush=True)
         print(SignAnnotation(sinal=label, confianca=conf,
                              inicio_ms=int(tss[0]), fim_ms=int(tss[-1])).to_json(indent=2), flush=True)

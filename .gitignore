@@ -26,3 +26,8 @@ src/capturas
 # videos brutos gravados pra treinar o classificador de expressoes -
 # raw footage, nao e artefato do projeto (mesmo motivo do dataset/)
 videos_classificador/
+
+# lexico de trajetorias do S6 (478MB+) - gerado a partir do dataset/ via
+# s6_synthesis.lexicon.build_lexicon, mesmo motivo do dataset/ acima
+# (ancorado na raiz pra nao pegar o modulo de codigo s6_synthesis/lexicon/)
+/lexicon/

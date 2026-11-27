@@ -17,7 +17,7 @@ services:
         REQS: requirements-i4.txt
     command: >
       python -m pipeline.live.ao_vivo
-      --model /models/model_v4_e60s1_aug.pt
+      --model /models/model_versao_final.pt
       --publish --expr-rules padrao
     ipc: "service:server"   # enxerga o /dev/shm/frames_cam do server
     depends_on: [server]
