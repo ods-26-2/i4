@@ -34,18 +34,30 @@ cd ..
 
 # --- T2 [WIN] webcam -> JPEG -> WebSocket (na raiz do repo)
 py .\webcam.py --url ws://localhost:18080/ws/video --preview
+
+
+# executa o p4 com um video simulado
+mnt/c/Users/hugoa/Projetos/p4$: ./scripts/p4_demo.sh video ../teste.mp4
+
+
 #   opções: --camera 0 --width 640 --height 480 --fps 25 --quality 85
 #   (q na janela do preview fecha; feche antes de abrir outro cliente)
 
 # --- T3 [WSL] I4: lê a shm, segmenta por pausa, reconhece o sinal e publica
 #   publica: ods.i4.keypoints (1 por quadro), ods.i4.sign, ods.i4.facial_marker
 # a) só sinais
-python3 -m pipeline.live.ao_vivo --model model_v3_e100s2.pt
+# python3 -m pipeline.live.ao_vivo --model model_v3_e100s2.pt
 # b) sinais + expressões por modelo treinado
-# python3 -m pipeline.live.ao_vivo --model model_v4_e60s1_aug.pt --expr-model expression_model_v1.pt
-python3 -m pipeline.live.ao_vivo --model models/model_v4_e60s1_aug.pt --expr-model expression_model_v1.pt
+# python3 -m pipeline.live.ao_vivo --model model_v4versao_finalt --expr-model expression_model_v1.pt
+python3 -m pipeline.live.ao_vivo --model models/model_versao_final.pt --expr-model models/expression_model_v1.pt
+
+python3 -m pipeline.live.ao_vivo \
+  --model models/model_versao_final.pt \
+  --expr-model models/expression_model_v1.pt \
+  --p4-source file
+
 # c) sinais + expressões por regras (sem treino)
-python3 -m pipeline.live.ao_vivo --model model_v3_e100s2.pt --expr-rules padrao
+# python3 -m pipeline.live.ao_vivo --model model_v3_e100s2.pt --expr-rules padrao
 #    ou com limiares calibrados: --expr-rules limiares.json
 #   ajustes: --gap 1.0 (s sem frame = fim do sinal) --min-ms 500 --max-s 6.0 --device cpu
 

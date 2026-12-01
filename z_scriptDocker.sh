@@ -24,9 +24,6 @@ docker compose logs -f i4            # acompanha
 docker compose stop                  # ao terminar (crédito do GCP)
 
 
-
-
-
 # comando docker
 docker compose up -d --build 
 docker compose logs -f i4.
