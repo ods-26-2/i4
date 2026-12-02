@@ -27,7 +27,7 @@ import numpy as np
 from pipeline.libre_se.calibracao import (PASTA_CALIBRACAO, VOCAB_ARQ, Calibracao,
                                            avaliar_exemplo, sequencia, segmentador_calibrado)
 from pipeline.libre_se.detector import DetectorV3
-from pipeline.live.ao_vivo_local import abrir_fonte
+from pipeline.live.camera_local import abrir_fonte
 from pipeline.live.teclado import Teclado
 
 

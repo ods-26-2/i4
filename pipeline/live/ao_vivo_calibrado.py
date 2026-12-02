@@ -32,7 +32,7 @@ from pipeline.libre_se.calibracao import (PASTA_CALIBRACAO, VOCAB_ARQ, Calibraca
                                            ReconhecedorCalibrado, ler_vocabulario,
                                            segmentador_calibrado)
 from pipeline.libre_se.detector import DetectorV3
-from pipeline.live.ao_vivo_local import abrir_fonte
+from pipeline.live.camera_local import abrir_fonte
 
 
 def reconhecedor_combinado(usuarios: list[str], vocab_arq: Path,
