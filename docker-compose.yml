@@ -1,32 +1,61 @@
-services:
-  server:
-    build:
-      context: .
-      dockerfile: dockerfile.server
-    ipc: shareable          # deixa outros containers compartilharem o /dev/shm
-    shm_size: 256m
-    ports:
-      - "18080:18080"
-    restart: unless-stopped
+x-i4-base: &i4-base
+  build:
+    context: .
+    dockerfile: dockerfile.python
+    args:
+      REQS: requirements-i4.txt
+  environment:
+    ODS_KAFKA_BOOTSTRAP: ${ODS_KAFKA_BOOTSTRAP:-34.66.235.91:9093}
+  restart: unless-stopped
 
+services:
+  # ---------- Jetson: P4 real rodando nativo no host ----------
   i4:
-    build:
-      context: .
-      dockerfile: dockerfile.python
-      args:
-        REQS: requirements-i4.txt
+    <<: *i4-base
+    profiles: ["jetson"]
     command: >
       python -m pipeline.live.ao_vivo
       --model /models/model_versao_final.pt
       --publish --expr-rules padrao
-    ipc: "service:server"   # enxerga o /dev/shm/frames_cam do server
-    depends_on: [server]
-    environment:
-      ODS_KAFKA_BOOTSTRAP: ${ODS_KAFKA_BOOTSTRAP:-34.66.235.91:9093}
+      --source imx519
+    ipc: host                    # usa o /dev/shm do host, onde o P4 cria o segmento
     volumes:
+      - /tmp:/tmp                # sockets do P4 (/tmp/p4_*_shm); ideal: pasta dedicada
       - ./models:/models:ro
-    restart: unless-stopped
+      - ./capturas:/app/capturas
 
+  # ---------- Dev: P4 simulado (webcam do Windows -> HTTP -> SHM) ----------
+  p4sim:
+    <<: *i4-base
+    profiles: ["dev"]
+    working_dir: /app
+    command: ["sh", "-c", "rm -f /run/ods/p4_file_shm && python /sim/web_shm_publish.py --port 8765 --socket /run/ods/p4_file_shm"]
+    environment:
+      PYTHONPATH: /app
+      ODS_KAFKA_BOOTSTRAP: ${ODS_KAFKA_BOOTSTRAP:-34.66.235.91:9093}
+    ipc: host
+    ports:
+      - "8765:8765"
+    volumes:
+      - p4sock:/run/ods
+      - ./web_shm_publish.py:/sim/web_shm_publish.py:ro
+
+  i4-dev:
+    <<: *i4-base
+    profiles: ["dev"]
+    command: >
+      python -m pipeline.live.ao_vivo
+      --model /models/model_versao_final.pt
+      --publish --expr-rules padrao
+      --socket /run/ods/p4_file_shm
+    ipc: host         # enxerga o /dev/shm do p4sim
+    depends_on: [p4sim]
+    volumes:
+      - p4sock:/run/ods
+      - ./models:/models:ro
+      - ./capturas:/app/capturas
+
+  # ---------- S6: sempre sobe ----------
   s6:
     build:
       context: .
@@ -46,3 +75,4 @@ services:
 
 volumes:
   trajectories:
+  p4sock:

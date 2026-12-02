@@ -7,25 +7,31 @@ docker compose run --rm s6 python3 -m s6_synthesis.lexicon.build_lexicon --featu
 # T5 / 2.1 monitorar
 docker compose exec s6 python3 -m ods_bus.debug tail ods.i4.sign ods.i4.facial_marker --max 30 --timeout 120
 
-# 2.2 mock do I4 sem câmera
-docker compose run --rm i4 python3 -m pipeline.publica_amostra --parquet lexicon/lexicon-Aluno.parquet --confidence 0.90
+# 2.2 mock do I4 sem câmera (profile dev, não depende do p4sim)
+docker compose --profile dev run --rm --no-deps i4-dev python3 -m pipeline.publica_amostra --parquet lexicon/lexicon-Aluno.parquet --confidence 0.90
 
 # 2.4 simular o A6
 docker compose exec s6 python3 -m ods_bus.debug synth ALUNO BANCO
 
 # 3. testes offline
-docker compose run --rm i4 python3 -m pipeline.model.verificar_modelo --model model_v3_e100s2.pt --features-dir dataset/features_v2
+docker compose --profile dev run --rm --no-deps i4-dev python3 -m pipeline.model.verificar_modelo --model model_v3_e100s2.pt --features-dir dataset/features_v2
+
+# 3.1 checar que o shmsrc enxerga o socket (com p4sim rodando e um quadro já enviado)
+docker compose exec i4-dev gst-launch-1.0 shmsrc socket-path=/run/ods/p4_file_shm ! fakesink num-buffers=5
 
 
-# execução
-docker compose up -d server s6 i4    # sobe
-py .\webcam.py --url ws://localhost:18080/ws/video --preview   # Windows
-docker compose logs -f i4            # acompanha
-docker compose stop                  # ao terminar (crédito do GCP)
+# execução, PC (WSL2 + webcam do Windows)
+docker compose --profile dev up -d --build s6 p4sim i4-dev
+py .\webcam_win_server.py --camera 0 --width 640 --height 480 --fps 25 --port 8765   # Windows
+docker compose logs -f i4-dev        # acompanha
+docker compose logs -f p4sim         # confirma "primeiro frame recebido"
 
+# execução, Jetson (P4 real nativo, já rodando)
+docker compose --profile jetson up -d --build s6 i4
+docker compose logs -f i4
 
-
-
+# ao terminar (crédito do GCP)
+docker compose --profile dev --profile jetson stop
 
 # comando docker
 docker compose up -d --build 
