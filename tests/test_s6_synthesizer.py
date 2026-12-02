@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 
 from pipeline.feature_extraction.landmark_extractor import LandmarkExtractionConfig
-from s6_synthesis.schema.synthesis_output import SynthesisOutput
-from s6_synthesis.synthesis.synthesizer import SynthesizerConfig, synthesize
+from s6.schema.synthesis_output import SynthesisOutput
+from s6.synthesis.synthesizer import SynthesizerConfig, synthesize
 
 
 def _config():

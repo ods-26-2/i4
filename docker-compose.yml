@@ -55,24 +55,5 @@ services:
       - ./models:/models:ro
       - ./capturas:/app/capturas
 
-  # ---------- S6: sempre sobe ----------
-  s6:
-    build:
-      context: .
-      dockerfile: dockerfile.python
-      args:
-        REQS: requirements-s6.txt
-    command: >
-      python -m s6_synthesis.bus_service
-      --lexicon-dir lexicon
-      --trajectory-dir /data/trajectories
-      --lexicon-version lexicon-a6-1.3
-    environment:
-      ODS_KAFKA_BOOTSTRAP: ${ODS_KAFKA_BOOTSTRAP:-34.66.235.91:9093}
-    volumes:
-      - trajectories:/data/trajectories
-    restart: unless-stopped
-
 volumes:
-  trajectories:
   p4sock:

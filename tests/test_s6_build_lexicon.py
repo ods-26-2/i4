@@ -1,7 +1,7 @@
 import numpy as np
 
 from pipeline.feature_extraction.landmark_extractor import load_landmark_sequence, save_landmark_sequence
-from s6_synthesis.lexicon.build_lexicon import build_lexicon, pick_canonical_sample
+from s6.lexicon.build_lexicon import build_lexicon, pick_canonical_sample
 
 
 def test_pick_canonical_sample_chooses_median_length(tmp_path):

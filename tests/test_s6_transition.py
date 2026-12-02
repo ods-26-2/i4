@@ -1,6 +1,6 @@
 import numpy as np
 
-from s6_synthesis.synthesis.transition import generate_transition
+from s6.synthesis.transition import generate_transition
 
 
 def test_transition_has_requested_length_and_dim():
