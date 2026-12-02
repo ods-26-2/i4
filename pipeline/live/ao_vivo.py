@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 import cv2
 import numpy as np
-
+import os
 from pipeline.live.leitor import FrameReader
 from pipeline.feature_extraction.landmark_extractor import extract_landmarks
 from pipeline.model.predict import SignPredictor
@@ -31,6 +31,7 @@ from pipeline.live.segmenter import SignSegmenter
 
 
 from pipeline.live.p4_smh_reader import P4_SOCKETS, P4ShmSource
+
 
 TARGET_FPS = 25.0        # o mesmo do PreprocessConfig (o treino usou isso)
 SIZE = (224, 224)        # idem, resize esticado como no video_preprocessor
@@ -83,6 +84,8 @@ def main():
                     help="pasta base onde salvar os PNGs de cada trecho reconhecido (vazio = desliga)")
     ap.add_argument("--min-confidence", type=float, default=0.5,
                     help="abaixo disso, reporta DESCONHECIDO em vez de chutar a classe mais provável (0 = desliga)")
+    ap.add_argument("--source", choices=list(P4_SOCKETS), default="imx519")
+    
     args = ap.parse_args()
 
     predictor = SignPredictor(args.model, device=args.device)
@@ -90,7 +93,28 @@ def main():
     # inode = os.fstat(reader.f.fileno()).st_ino
 
     socket_path = args.socket or P4_SOCKETS[args.p4_source]
-    src = P4ShmSource(socket_path=socket_path)
+    
+
+    if not os.path.exists(socket_path):
+        raise RuntimeError(f"socket {socket_path} ainda não existe")
+    
+    def abrir_p4(caminho):
+        while True:
+            src = None
+            try:
+                src = P4ShmSource(caminho)
+                return src
+            except Exception as e:
+                if src is not None:
+                    src.close()
+                print(f"aguardando P4 ({e})", flush=True)
+                time.sleep(1.0)
+    
+    
+    # src = P4ShmSource(socket_path=socket_path)
+    
+    src = abrir_p4(args.socket or P4_SOCKETS[args.source])
+
     last_session = None
     buf, last = [], time.time()
     print(f"Aguardando frames em {socket_path}...", flush=True)

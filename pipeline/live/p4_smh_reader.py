@@ -71,12 +71,13 @@ class P4ShmSource:
             "! appsink name=sink max-buffers=1 drop=true sync=false emit-signals=false"
         )
         self.socket_path = socket_path
+        
         self.pipeline = Gst.parse_launch(desc)
         self.sink = self.pipeline.get_by_name("sink")
-        if self.pipeline.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
+        ret = self.pipeline.set_state(Gst.State.PLAYING)
+        if ret == Gst.StateChangeReturn.FAILURE:
+            self.pipeline.set_state(Gst.State.NULL)
             raise RuntimeError(f"não consegui abrir o shmsrc em {socket_path} (o P4 está rodando?)")
-        self.session_id = None
-        self.frame_index = -1
 
     def read(self, timeout_s=1.0):
         """(bgr, epoch_ms, session_id, frame_index) ou None se não chegou quadro."""

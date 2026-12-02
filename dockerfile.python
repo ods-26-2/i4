@@ -1,15 +1,18 @@
 FROM python:3.11-slim
 ARG REQS
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libegl1 \
-        libgles2 \
-        libgl1 \
-        libglib2.0-0 \
-    && rm -rf /var/lib/apt/lists/*
+    build-essential pkg-config \
+    libgirepository1.0-dev libcairo2-dev \
+    gir1.2-gstreamer-1.0 \
+    gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-bad \
+    libgles2 libegl1 libgl1 libglib2.0-0 \
+ && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY ${REQS} requirements.txt
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
- && pip install --no-cache-dir -r requirements.txt
+ && pip install --no-cache-dir -r requirements.txt \
+ && pip install --no-cache-dir "PyGObject<3.51"
 COPY pipeline/ pipeline/
 COPY s6_synthesis/ s6_synthesis/
 COPY ods_bus/ ods_bus/
