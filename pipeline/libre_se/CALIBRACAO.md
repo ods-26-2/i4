@@ -12,11 +12,13 @@ demora: é gravação + comparação direta (DTW), tudo roda no seu PC normal.
 
 ```powershell
 cd D:\caminho\para\ODS
-pip install opencv-python mediapipe numpy
+python -m pip install opencv-python mediapipe numpy
 ```
 
 (Não precisa de `scikit-learn`/`xgboost` — isso é só para o modelo geral,
-não para o modo CALIBRADO.)
+não para o modo CALIBRADO. Se o seu PC tiver mais de um Python instalado,
+use sempre o mesmo em todos os comandos abaixo - troque `python` pelo
+caminho completo, ex.: `"C:\Users\...\python.exe"`.)
 
 ## 2. Calibrar
 

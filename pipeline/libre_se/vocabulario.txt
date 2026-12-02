@@ -1,8 +1,38 @@
 # Vocabulario da calibracao: uma palavra ou expressao por linha.
 # Pode mudar a vontade; depois, no app (modo CALIBRADO), calibre as novas.
-# As 65 abaixo sao o vocabulario completo do modelo de PALAVRAS (MINDS + LIBRAS-EQT-UECE,
+# As frases abaixo sao do dia a dia (cena pratica); as palavras depois delas
+# sao o vocabulario completo do modelo de PALAVRAS (MINDS + LIBRAS-EQT-UECE,
 # modelo_palavras_v3.pkl) - calibrando todas, o modo CALIBRADO (DTW com os seus proprios
-# exemplos) cobre o mesmo vocabulario sem depender da generalizacao do classificador.
+# exemplos) cobre os dois sem depender da generalizacao do classificador.
+oi
+tudo bem
+qual seu nome
+seu nome
+meu nome é
+bom dia
+boa tarde
+boa noite
+prazer
+obrigado
+desculpa
+cadê
+por favor
+pão
+café
+leite
+quanto custa
+real
+centavos
+um
+dois
+três
+quatro
+seis
+sete
+oito
+nove
+não
+tchau
 acontecer
 ainda
 alguns
