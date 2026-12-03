@@ -48,6 +48,23 @@ def _consumer(offset: str):
         }
     )
 
+def _imprimir_completa(msg: dict, truncar: int | None) -> None:
+    """Imprime a mensagem inteira (envelope + payload) como JSON indentado.
+    `truncar`: se definido, listas com mais de N itens são encurtadas
+    (útil nos keypoints, que têm 33/21/92 pontos por quadro)."""
+    def _cortar(v):
+        if truncar is None:
+            return v
+        if isinstance(v, list) and len(v) > truncar:
+            return [_cortar(x) for x in v[:truncar]] + [f"... (+{len(v) - truncar} itens)"]
+        if isinstance(v, list):
+            return [_cortar(x) for x in v]
+        if isinstance(v, dict):
+            return {k: _cortar(x) for k, x in v.items()}
+        return v
+
+    texto = json.dumps(_cortar(msg), indent=2, ensure_ascii=False)
+    print("\n".join("        " + linha for linha in texto.splitlines()))
 
 def _resumo(msg: dict) -> str:
     p = msg.get("payload", {})
@@ -114,6 +131,8 @@ def tail(args) -> None:
             )
             for p in problems:
                 print(f"        ! {p}")
+            if args.full:
+                _imprimir_completa(msg, args.truncate or None)
     finally:
         consumer.close()
         for (prod, sess), s in seqs.items():
@@ -160,9 +179,14 @@ def synth(args) -> None:
             if msg.get("correlation_id") != cmd["message_id"]:
                 continue
             ok, why = validate_message(msg, schema=reply_schema(schema), profile="RPL")
+            
             print("envelope da reply:", "OK" if ok else f"INVÁLIDO ({why})")
-            print(json.dumps(msg["payload"], indent=2, ensure_ascii=False))
+            if args.full:
+                _imprimir_completa(msg, None)   # envelope + payload
+            else:
+                print(json.dumps(msg["payload"], indent=2, ensure_ascii=False))
             return
+
         print(f"sem reply em {args.timeout:.0f}s — o serviço do S6 está rodando? (python -m s6_synthesis.bus_service)")
     finally:
         consumer.close()
@@ -177,6 +201,9 @@ def main():
     t.add_argument("--max", type=int, default=50)
     t.add_argument("--timeout", type=float, default=60)
     t.add_argument("--from-start", action="store_true")
+    
+    t.add_argument("--full", action="store_true", help="imprime a mensagem inteira (envelope + payload)")
+    t.add_argument("--truncate", type=int, default=0, help="com --full, encurta listas maiores que N itens (0 = não encurta)")
     t.set_defaults(fn=tail)
 
     s = sub.add_parser("synth", help="simula o A6 pedindo síntese ao S6")
@@ -185,6 +212,7 @@ def main():
     s.add_argument("--lexicon-version", default="lexicon-a6-1.3")
     s.add_argument("--marker", default=None, help="ex.: INTERROGATIVA_SN (cobre todas as glosas)")
     s.add_argument("--timeout", type=float, default=20)
+    s.add_argument("--full", action="store_true", help="imprime o envelope completo da reply, não só o payload")
     s.set_defaults(fn=synth)
 
     args = ap.parse_args()

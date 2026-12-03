@@ -16,7 +16,8 @@ services:
     command: >
       python -m pipeline.live.ao_vivo
       --model /models/model_versao_final.pt
-      --publish --expr-rules padrao
+      --publish 
+      --expr-model models/expression_model_v1.pt
       --source imx519
     ipc: host                    # usa o /dev/shm do host, onde o P4 cria o segmento
     volumes:

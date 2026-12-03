@@ -31,3 +31,5 @@ videos_classificador/
 # s6_synthesis.lexicon.build_lexicon, mesmo motivo do dataset/ acima
 # (ancorado na raiz pra nao pegar o modulo de codigo s6_synthesis/lexicon/)
 /lexicon/i4-images.tar.gz
+
+.env
