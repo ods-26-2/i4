@@ -13,6 +13,34 @@ docker compose --profile dev run --rm --no-deps i4-dev python3 -m pipeline.publi
 docker compose exec i4-dev gst-launch-1.0 shmsrc socket-path=/run/ods/p4_file_shm ! fakesink num-buffers=5
 
 
+# 4. ao_vivo_calibrado_shm (reconhecimento calibrado/DTW lendo o socket SHM do P4)
+
+# 4.1 PC (WSL2 + webcam do Windows): p4sim e i4-dev já no ar (ver "execução, PC")
+docker compose exec i4-dev python3 -m pipeline.live.ao_vivo_calibrado_shm \
+    --usuarios joao,maria,lucas \
+    --socket /run/ods/p4_file_shm \
+    --calibracao-dir <pasta calibracao montada no container>
+
+# 4.2 mesmo comando publicando no barramento (acompanhe no tail do passo T5 / 2.1)
+docker compose exec i4-dev python3 -m pipeline.live.ao_vivo_calibrado_shm \
+    --usuarios joao,maria,lucas \
+    --socket /run/ods/p4_file_shm \
+    --calibracao-dir <pasta calibracao montada no container> \
+    --publish --signer-id joao
+
+# 4.3 Jetson (P4 real nativo): s6 e i4 já no ar (ver "execução, Jetson")
+docker compose exec i4 python3 -m pipeline.live.ao_vivo_calibrado_shm \
+    --usuarios joao,maria,lucas \
+    --socket /run/ods/p4_imx519_shm \
+    --calibracao-dir <pasta calibracao montada no container> \
+    --publish
+
+# 4.4 opcionais
+#   --min-confianca 0.6   ignora reconhecimentos abaixo de 60% mesmo aceitos pelo DTW
+#   --vocabulario <vocabulario.txt>   se não for o padrão do libre_se
+#   --p4-source imx477    escolhe o socket padrão do reader (/tmp/p4_imx477_shm), só fora do Docker
+
+
 # execução, PC (WSL2 + webcam do Windows)
 docker compose --profile dev up -d --build p4sim i4-dev
 py .\webcam_win_server.py --camera 0 --width 640 --height 480 --fps 25 --port 8765   # Windows
