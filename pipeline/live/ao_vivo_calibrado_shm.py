@@ -16,12 +16,14 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import time
 from pathlib import Path
 
 import cv2
 import numpy as np
 
+from pipeline.libre_se import calibracao as _cal_mod
 from pipeline.libre_se.calibracao import (PASTA_CALIBRACAO, VOCAB_ARQ, Calibracao,
                                            ReconhecedorCalibrado, ler_vocabulario,
                                            segmentador_calibrado)
@@ -29,7 +31,7 @@ from pipeline.libre_se.detector import DetectorV3
 from pipeline.live.p4_smh_reader import P4_SOCKETS, P4ShmSource
 
 
-def reconhecedor_combinado(usuarios: list[str], vocab_arq: Path,
+def _calcular_reconhecedor(usuarios: list[str], vocab_arq: Path,
                            pasta_base: Path) -> ReconhecedorCalibrado | None:
     """Junta os exemplos de varios perfis (calibracao/<usuario>/) num so
     recognizer: o vizinho mais proximo pode ser o exemplo de qualquer um dos
@@ -50,6 +52,61 @@ def reconhecedor_combinado(usuarios: list[str], vocab_arq: Path,
         if len(s) < 5:
             print(f"  aviso: '{p}' tem so {len(s)} exemplo(s) (ideal: 5+ por pessoa)", flush=True)
     return ReconhecedorCalibrado(exemplos)
+
+
+# --- cache do reconhecedor ---------------------------------------------------
+# O ReconhecedorCalibrado calcula o DTW de TODOS contra TODOS os exemplos (~100 s
+# com 3 pessoas x 94 sinais x 5). O resultado fica em pipeline/libre_se/cache/ e
+# e reaproveitado enquanto os .npz, o vocabulario e o calibracao.py nao mudarem.
+PASTA_CACHE = Path(_cal_mod.__file__).parent / "cache"
+
+
+def _assinatura(usuarios: list[str], vocab_arq: Path, pasta_base: Path) -> str:
+    h = hashlib.sha1()
+    h.update(Path(_cal_mod.__file__).read_bytes().replace(b"\r\n", b"\n"))  # CRLF == LF
+    h.update(vocab_arq.read_bytes().replace(b"\r\n", b"\n"))
+    for u in sorted(usuarios):
+        pasta = pasta_base / _cal_mod.slug(u)
+        for a in sorted(pasta.rglob("*.npz")):
+            h.update(f"{u}/{a.relative_to(pasta).as_posix()}:{a.stat().st_size}".encode())
+    return h.hexdigest()[:16]
+
+
+def reconhecedor_combinado(usuarios: list[str], vocab_arq: Path,
+                           pasta_base: Path) -> ReconhecedorCalibrado | None:
+    """Igual ao calculo normal, mas carrega/salva o resultado em cache."""
+    vocab_arq, pasta_base = Path(vocab_arq), Path(pasta_base)
+    t0 = time.time()
+    arq = PASTA_CACHE / f"rec_{_assinatura(usuarios, vocab_arq, pasta_base)}.npz"
+    if arq.exists():
+        try:
+            with np.load(arq, allow_pickle=False) as d:
+                rec = ReconhecedorCalibrado.__new__(ReconhecedorCalibrado)
+                rec.classes = [str(c) for c in d["classes"]]
+                rec.rotulos = d["rotulos"]
+                rec.vetores = d["vetores"].astype(np.float64)
+                rec.dist = d["dist"].astype(np.float64)
+                rec.tipico = float(d["tipico"])
+                rec.limite = {str(k): float(v) for k, v in zip(d["lim_k"], d["lim_v"])}
+                rec.fps_calibracao = None
+            print(f"Recognizer carregado do cache em {time.time() - t0:.1f}s ({arq.name}).", flush=True)
+            return rec
+        except Exception as e:  # noqa: BLE001
+            print(f"Cache invalido ({e}); recalculando.", flush=True)
+    rec = _calcular_reconhecedor(usuarios, vocab_arq, pasta_base)
+    if rec is not None:
+        try:
+            PASTA_CACHE.mkdir(exist_ok=True)
+            for velho in PASTA_CACHE.glob("rec_*.npz"):
+                velho.unlink()
+            np.savez_compressed(arq, classes=np.array(rec.classes), rotulos=rec.rotulos,
+                                vetores=rec.vetores.astype(np.float32), dist=rec.dist.astype(np.float32),
+                                tipico=rec.tipico, lim_k=np.array(list(rec.limite)),
+                                lim_v=np.array(list(rec.limite.values())))
+            print(f"Recognizer calculado em {time.time() - t0:.1f}s e salvo em cache.", flush=True)
+        except OSError as e:  # pasta somente leitura (ex.: container): segue sem cache
+            print(f"Nao consegui salvar o cache ({e}); seguindo sem ele.", flush=True)
+    return rec
 
 
 def abrir_p4(caminho: str) -> P4ShmSource:
